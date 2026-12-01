@@ -303,7 +303,34 @@ body:has(.drum-header) {
 }
 
 
+/* Multiplier popup */
+.HitMultiplierPopup {
+    position: absolute;
+    transform: translateX(-50%);
+    font-size: 20px;
+    font-weight: bold;
+    z-index: 10;
+    pointer-events: none;
+    top: calc(90% + 5px);/*To get precise location under the line*/
+}
 
+.HitMultiplierPopup.hihat {
+    left: 18%;
+
+    color: #e0b400;
+}
+
+.HitMultiplierPopup.snare {
+    left: 33%;
+
+    color: #d9534f;
+}
+
+.HitMultiplierPopup.kick {
+    left: 50%;
+
+    color: #2878c7;
+}
 
 
 
