@@ -124,6 +124,11 @@ function Drums({
 
     const [songTime, setSongTime] = useState(-FALL_DURATION);
 
+    const [results, setResults] = useState(null); // null until the song ends
+
+    const [isNewHighScore, setIsNewHighScore] = useState(false);
+
+    const [runId, setRunId] = useState(0);        // changing this restarts the song
 
     // Freeplay metronome toggle state
     const [oneSecMetronomeOn, setOneSecMetronomeOn] = useState(false);
@@ -493,6 +498,11 @@ function Drums({
 
                 backTrack.pause();
 
+                setResults({
+                    hits: notesRef.current.filter((note) => note.status === 'hit').length,
+                    total: notesRef.current.length
+                });
+
                 return;
             }
 
@@ -519,8 +529,26 @@ function Drums({
             snare.currentTime = 0;
         };
 
-    }, [mode, challengeReady, level]);
+    }, [mode, challengeReady, level, runId]);
 
+    // Save the high score when the song ends
+    useEffect(() => {
+        if (!results) return;
+
+        if (currentScore > drumHighScore) {
+            setIsNewHighScore(true);
+            setDrumHighScore(currentScore);
+            localStorage.setItem('drumsHighScore', currentScore);
+        }
+    }, [results]);
+
+    function playAgain() {
+        setResults(null);
+        setIsNewHighScore(false);
+        setCurrentScore(0);
+        setMultiplier(1);
+        setRunId((previous) => previous + 1);
+    }
 
     return(
 
@@ -675,7 +703,20 @@ function Drums({
 
                 </div>
             )}
+            {mode === 'challenge' && results && (
+                <div className="ResultsOverlay">
+                    <div className="ResultsBox">
+                        <h2>Level {level} Complete!</h2>
+                        {isNewHighScore && <p><strong>New High Score!</strong></p>}
+                        <p>Score: {currentScore}</p>
+                        <p>High Score: {drumHighScore}</p>
+                        <p>Notes Hit: {results.hits} / {results.total}</p>
 
+                        <button type="button" onClick={playAgain}>Play Again</button>
+                        <button type="button" onClick={onBack}>Instrument Selection</button>
+                    </div>
+                </div>
+            )}
         </>
 
     );
