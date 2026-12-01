@@ -61,47 +61,37 @@ const SoundMappingForDrumsChallenge={
 
 //Stuff for Billie Jean Challenge Mode
 // Challenge Mode timing settings
+const BPM = 117;
+const SECONDS_PER_BEAT = 60 / BPM;
+const SECONDS_PER_EIGHTH = SECONDS_PER_BEAT / 2;
+const FIRST_BEAT_OFFSET = 0;   // seconds into the MP3 where the first beat lands
+
 const TRACK_DURATION = 34;
-const BEAT_INTERVAL = 1; // 117 BPM converted to seconds per beat
 const FALL_DURATION = 2;
-const HIT_WINDOW = 0.20;//Determines how big the window is for the window to it for each note
-const HIT_LINE_PERCENT = 90;//When the user pressed the key, it changes how big the line is for it to be hit
+const HIT_WINDOW = 0.15;
+const HIT_LINE_PERCENT = 90;
 
 // Generate the repeating Billie Jean drum pattern
-function createBillieJeanNotes() {
-
+function createBillieJeanNotes(level) {
     const notes = [];
     let id = 0;
 
-    for (let beat = 0; beat < TRACK_DURATION; beat += BEAT_INTERVAL) {
+    const addNote = (lane, hitTime) => {
+        notes.push({ id: id++, lane, hitTime, status: 'pending' });
+    };
 
-        // Hi-hat plays every beat
-        notes.push({
-            id: id++,
-            lane: 'A',
-            hitTime: beat,
-            status: 'pending'
-        });
+    // Count in whole eighth notes, then convert to seconds
+    for (let step = 0; ; step++) {
+        const hitTime = FIRST_BEAT_OFFSET + step * SECONDS_PER_EIGHTH;
+        if (hitTime >= TRACK_DURATION) break;
 
-        // Kick plays on the first beat of every four-beat cycle
-        if (beat % 4 === 0) {
-            notes.push({
-                id: id++,
-                lane: 'Space',
-                hitTime: beat,
-                status: 'pending'
-            });
-        }
+        const stepInBar = step % 8; // 8 eighth notes per bar
 
-        // Snare plays on the third beat of every four-beat cycle
-        if (beat % 4 === 2) {
-            notes.push({
-                id: id++,
-                lane: 'C',
-                hitTime: beat,
-                status: 'pending'
-            });
-        }
+        // Level 1: hi-hat every beat. Level 2: hi-hat every eighth note
+        const hatEvery = level === 2 ? 1 : 2;
+        if (step % hatEvery === 0) addNote('A', hitTime);
+        if (stepInBar === 0 || stepInBar === 4) addNote('Space', hitTime); // kick: beats 1 and 3
+        if (stepInBar === 2 || stepInBar === 6) addNote('C', hitTime);     // snare: beats 2 and 4
     }
 
     return notes;
@@ -130,7 +120,7 @@ function Drums({
 
 
     // Challenge Mode falling-note state
-    const [notes, setNotes] = useState(() => createBillieJeanNotes());
+    const [notes, setNotes] = useState(() => createBillieJeanNotes(level));
 
     const [songTime, setSongTime] = useState(-FALL_DURATION);
 
@@ -190,15 +180,15 @@ function Drums({
 
         const currentTime = songTimeRef.current;
 
-        const matchingNote = notesRef.current.find((note) => {
-
-            return (
+        const matchingNote = notesRef.current
+            .filter((note) =>
                 note.lane === lane &&
                 note.status === 'pending' &&
                 Math.abs(note.hitTime - currentTime) <= HIT_WINDOW
-            );
-
-        });
+            )
+            .sort((a, b) =>
+                Math.abs(a.hitTime - currentTime) - Math.abs(b.hitTime - currentTime)
+            )[0];
 
         if (matchingNote) {
 
@@ -413,7 +403,7 @@ function Drums({
     useEffect(() => {
 
         // Only activate Challenge Mode when the challenge is ready
-        if (mode !== 'challenge' || !challengeReady || level !== 1) {
+        if (mode !== 'challenge' || !challengeReady || (level !== 1 && level !== 2)) {
             return;
         }
 
@@ -437,7 +427,7 @@ function Drums({
         snare.currentTime = 0;
 
         // Reset the notes before starting
-        const startingNotes = createBillieJeanNotes();
+        const startingNotes = createBillieJeanNotes(level);
 
         notesRef.current = startingNotes;
         setNotes(startingNotes);
@@ -446,29 +436,33 @@ function Drums({
         songTimeRef.current = -FALL_DURATION;
         setSongTime(-FALL_DURATION);
 
-        const startTime = Date.now() + (FALL_DURATION * 1000);
-
+        const countdownEnd = performance.now() + FALL_DURATION * 1000;
         let trackStarted = false;
+        backTrack.volume = 0.1;
 
         // Animate the falling notes
         function animateNotes() {
 
-            const currentTime = (Date.now() - startTime) / 1000;
+            let currentTime;
+
+            if (!trackStarted) {
+                // Negative time during the countdown
+                currentTime = Math.min(0, (performance.now() - countdownEnd) / 1000);
+
+                if (currentTime >= 0) {
+                    trackStarted = true;
+                    backTrack.play().catch((error) => {
+                        console.log("Challenge music playback blocked:", error);
+                    });
+                }
+            } else {
+                // Follow the music's actual position
+                currentTime = backTrack.currentTime;
+            }
 
             songTimeRef.current = currentTime;
             setSongTime(currentTime);
 
-            // Start the backing track when the first notes reach the hit line
-            if (currentTime >= 0 && !trackStarted) {
-
-                trackStarted = true;
-
-                backTrack.currentTime = 0;
-
-                backTrack.play().catch((error) => {
-                    console.log("Challenge music playback blocked:", error);
-                });
-            }
 
             // Check for missed notes
             let notesChanged = false;
@@ -491,10 +485,11 @@ function Drums({
             if (notesChanged) {
                 notesRef.current = [...notesRef.current];
                 setNotes(notesRef.current);
+                setMultiplier(1); // a note passed without being hit
             }
 
-            // Stop after the 34-second track
-            if (currentTime >= TRACK_DURATION) {
+            // Stop after 34 seconds or when the MP3 ends
+            if (currentTime >= TRACK_DURATION || backTrack.ended) {
 
                 backTrack.pause();
 
