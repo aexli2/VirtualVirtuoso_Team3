@@ -140,6 +140,11 @@ function Drums({
 
     // Challenge Mode falling-note state
     const [notes, setNotes] = useState(() => createBillieJeanNotes(level));
+    
+    //Tracks multiplier appearance
+    const [hitPopup, setHitPopup] = useState(null);
+
+
 
     const [songTime, setSongTime] = useState(-FALL_DURATION);
 
@@ -263,6 +268,21 @@ function Drums({
 
             // Play the corresponding drum sound
             playChallengeSound(lane);
+            // Display the multiplier underneath the hit line
+            const popupId = Date.now();
+
+            setHitPopup({
+                id: popupId,
+                lane: lane,
+                multiplier: multiplier
+            });
+
+            // Remove the popup after 0.2 seconds
+            setTimeout(() => {
+                setHitPopup((previousPopup) =>
+                    previousPopup?.id === popupId ? null : previousPopup
+                );
+            }, 200);
 
             // Award points using the current multiplier
             setCurrentScore((previousScore) => {
@@ -815,6 +835,18 @@ function Drums({
                                 );
 
                             })}
+
+                        {/*Briefly Shows the Multiplier upon successful hit*/}
+                        {hitPopup && (
+                            <div className={`HitMultiplierPopup ${hitPopup.lane === 'A'
+                                ? 'hihat'
+                                : hitPopup.lane === 'C'
+                                    ? 'snare'
+                                    : 'kick'
+                            }`}>
+                                x{hitPopup.multiplier}
+                            </div>
+                        )}
 
                         </div>
 
