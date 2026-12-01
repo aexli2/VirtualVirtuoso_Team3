@@ -468,6 +468,7 @@ function Drums({
                 backTrack.play().catch((error) => {
                     console.log("Challenge music playback blocked:", error);
                 });
+                backTrack.volume=0.1//Controls the volume of the backtrack: 0 is no music while 1 is max
             }
 
             // Check for missed notes
