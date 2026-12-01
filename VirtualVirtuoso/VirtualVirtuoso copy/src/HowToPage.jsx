@@ -54,6 +54,11 @@ function HowToPage({ onBack }) {
             </p>
           </section>
         </div>
+      <p className="howto-intro">
+        Piano samples: <a href="https://github.com/sfzinstruments/SalamanderGrandPiano">Salamander Grand Piano</a> by
+        Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+        Samples were pitch-adjusted, trimmed, made louder and converted to MP3.
+      </p>
       </main>
     </div>
   );

@@ -1,0 +1,6 @@
+Piano samples: Salamander Grand Piano v3 by Alexander Holm
+Source: https://github.com/sfzinstruments/SalamanderGrandPiano
+License: Creative Commons Attribution 3.0 Unported
+https://creativecommons.org/licenses/by/3.0/
+Changes: velocity layer 10 only; some notes pitch-shifted by one semitone;
+C3 and C#3 retuned by about +14 cents; silence trimmed, volume raised, shortened to 6 seconds with fade-out, converted to MP3.
