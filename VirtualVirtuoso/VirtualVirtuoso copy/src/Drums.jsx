@@ -120,8 +120,7 @@ function Drums({
     setMultiplier,
     drumHighScore,
     setDrumHighScore,
-    challengeReady
-}) {
+    challengeReady}) {
 
 
 
@@ -187,9 +186,7 @@ function Drums({
 
     // Check whether the player pressed the correct key at the correct time
     function handleChallengeHit(lane) {
-
         const currentTime = songTimeRef.current;
-
         const matchingNote = notesRef.current.find((note) => {
 
             return (
@@ -227,11 +224,6 @@ function Drums({
             setMultiplier(1); // Reset multiplier on miss
         }
     }
-
-
-
-
-
 
     // Play or stop the One Second Metronome in Freeplay
     useEffect(() => {
