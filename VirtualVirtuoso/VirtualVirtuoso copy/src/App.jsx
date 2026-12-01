@@ -22,7 +22,15 @@ function App() {
   const [currentScore, setCurrentScore] = useState(0);//keeps track of the current score for any instrument
   const [multiplier, setMultiplier] = useState(1);//keeps track of the current multiplier for any instrument
   const [drumHighScore, setDrumHighScore] = useState(() => {
-      return Number(localStorage.getItem('drumsHighScore')) || 0;
+    const savedScores = JSON.parse(localStorage.getItem('drumsHighScores'));
+
+    
+    if (Array.isArray(savedScores)) {//If the scores are saved in local storage, return them as an array
+      return savedScores;
+    }
+
+    //else return an array with the first element as 0 and the second element as the high score for drums, and the third element as 0
+    return [0, Number(localStorage.getItem('drumsHighScore')) || 0, 0];
   });
   const [pianoHighScore, setPianoHighScore] = useState(() => {
       return Number(localStorage.getItem('pianoHighScore')) || 0;
