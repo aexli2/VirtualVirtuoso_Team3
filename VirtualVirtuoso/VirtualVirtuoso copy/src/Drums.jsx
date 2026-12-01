@@ -115,7 +115,7 @@ function Drums({
 
 
 
-
+    const levelHighScore = drumHighScore[level] || 0;//Get the current levels high score
 
 
 
@@ -531,16 +531,28 @@ function Drums({
 
     }, [mode, challengeReady, level, runId]);
 
-    // Save the high score when the song ends
+    //Save the high score when the song ends
     useEffect(() => {
         if (!results) return;
 
-        if (currentScore > drumHighScore) {
+        if (currentScore > levelHighScore) {
             setIsNewHighScore(true);
-            setDrumHighScore(currentScore);
-            localStorage.setItem('drumsHighScore', currentScore);
+
+            // Create a copy of the existing high-score array
+            const updatedHighScores = [...drumHighScore];
+
+            // Update only the selected level's high score
+            updatedHighScores[level] = currentScore;
+
+            setDrumHighScore(updatedHighScores);
+
+            // Save the updated array to localStorage
+            localStorage.setItem(
+                'drumsHighScores',
+                JSON.stringify(updatedHighScores)
+            );
         }
-    }, [results]);
+        }, [results, currentScore, level, levelHighScore, drumHighScore]);
 
     function playAgain() {
         setResults(null);
@@ -564,9 +576,18 @@ function Drums({
                     onClick={() => { 
                         setCurrentScore(currentScore); 
 
-                        if (currentScore > drumHighScore) {
-                            setDrumHighScore(currentScore);
-                            localStorage.setItem('drumsHighScore', currentScore);
+                        if (currentScore > levelHighScore) {
+
+                            const updatedHighScores = [...drumHighScore];//Creates a copy of the current high score array
+
+                            updatedHighScores[level] = currentScore;
+
+                            setDrumHighScore(updatedHighScores);//Changes app state of drum high score to reflect upon the new high score
+
+                            localStorage.setItem(
+                                'drumsHighScores',
+                                JSON.stringify(updatedHighScores)
+                            );
                         }
 
                         onBack();
@@ -695,7 +716,7 @@ function Drums({
 
                         <p>Score: {currentScore}</p>
 
-                        <p> HighScore: {drumHighScore}</p>
+                        <p> HighScore: {levelHighScore}</p>
 
                         <p>Multiplier: x{multiplier}</p>
 
@@ -709,7 +730,7 @@ function Drums({
                         <h2>Level {level} Complete!</h2>
                         {isNewHighScore && <p><strong>New High Score!</strong></p>}
                         <p>Score: {currentScore}</p>
-                        <p>High Score: {drumHighScore}</p>
+                        <p>High Score: {levelHighScore}</p>
                         <p>Notes Hit: {results.hits} / {results.total}</p>
 
                         <button type="button" onClick={playAgain}>Play Again</button>
