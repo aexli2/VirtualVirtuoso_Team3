@@ -1,5 +1,5 @@
-
 import './Drums.css';
+import Metronome from './Metronome';
 
 import { useState, useEffect, useRef } from 'react';
 //useState: is a hook that allows you to add state to functional components in React. It returns an array with two elements: the current state value and a function to update it.
@@ -21,10 +21,6 @@ import kick from './audio/Drum/Drum Kick.mp3';
 
 
 
-//Metronomes for Freeplay Mode
-import multiMetronome from './audio/Metronome/MultiMetronome.mp3';
-import secMetronome from './audio/Metronome/OneSecMetronome.mp3';
-
 //For Challenge Mode
 import ChallengebackTrack1 from './audio/ChallengeMode/Billie Jean drum backing track.mp3'
 import Challengehihat1 from './audio/ChallengeMode/Billie Jean hi-hat.mp3'
@@ -42,10 +38,7 @@ const soundMappingForDrums={
     kick: new Audio(kick)
 };
 
-const metronomeMapping={
-    oneSecMetro: new Audio(secMetronome),
-    multiMetro: new Audio(multiMetronome)
-}
+
 
 const SoundMappingForDrumsChallenge={
 
@@ -173,16 +166,7 @@ function Drums({
 
     const pausedRef = useRef(false);
 
-    // Freeplay metronome toggle state
-    const [oneSecMetronomeOn, setOneSecMetronomeOn] = useState(false);
-    const [multiMetronomeOn, setMultiMetronomeOn] = useState(false);
 
-    // Turn off both metronomes when leaving Freeplay Mode
-    useEffect(() => {
-        if (mode !== 'freeplay') {
-            setOneSecMetronomeOn(false);
-            setMultiMetronomeOn(false);
-        }}, [mode]);
 
     // References used to access the latest game state
     const notesRef = useRef(notes);
@@ -306,54 +290,6 @@ function Drums({
 
 
 
-    // Play or stop the One Second Metronome in Freeplay
-    useEffect(() => {
-        const audio = metronomeMapping.oneSecMetro;
-
-        if (mode === 'freeplay' && oneSecMetronomeOn) {
-            audio.loop = true;
-            audio.currentTime = 0;
-            console.log("One Second Metronome is playing");
-
-            audio.play().catch((error) => {
-                console.log("One Second Metronome playback blocked:", error);
-            });
-        } else {
-            console.log("One Second Metronome is stopped");
-            audio.pause();
-            audio.currentTime = 0;
-        }
-
-        return () => {
-            audio.pause();
-            audio.currentTime = 0;
-        };
-    }, [mode, oneSecMetronomeOn]);
-
-    // Play or stop the Multi Metronome in Freeplay
-    useEffect(() => {
-        const audio = metronomeMapping.multiMetro;
-
-        if (mode === 'freeplay' && multiMetronomeOn) {
-            console.log("Multi Metronome is playing");
-            audio.loop = true;
-            audio.currentTime = 0;
-
-            audio.play().catch((error) => {
-                console.log("Multi Metronome playback blocked:", error);
-            });
-        } else {
-            console.log("Multi Metronome is stopped");
-            audio.pause();
-            audio.currentTime = 0;
-        }
-
-        return () => {
-            audio.pause();
-            audio.currentTime = 0;
-        };
-    }, [mode, multiMetronomeOn]);
-
     // Freeplay keyboard functionality
     useEffect(() => {
 
@@ -452,17 +388,6 @@ function Drums({
                     break;
 
 
-                case '&': 
-                    if (mode === 'freeplay' && event.shiftKey && !event.repeat) {
-                        setOneSecMetronomeOn((previousState) => !previousState);
-                    }
-                    break;
-
-                case '*': 
-                    if (mode === 'freeplay' && event.shiftKey && !event.repeat) {
-                        setMultiMetronomeOn((previousState) => !previousState);
-                    }
-                    break;
             
                 case 'escape':
                     if (mode === 'challenge' && !event.repeat) {
@@ -740,29 +665,7 @@ function Drums({
 
 
                     {/* Freeplay Metronome Controls */}
-                <div className="metronome-controls">
-
-                    <button
-                        type="button"
-                        className={`metronome-button ${oneSecMetronomeOn ? 'active' : ''}`}
-                        aria-pressed={oneSecMetronomeOn}
-                        onClick={() => setOneSecMetronomeOn((previousState) => !previousState)}
-                    >
-                        One-Second Metronome
-                        <span>Shift + 7 (&amp;)</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`metronome-button ${multiMetronomeOn ? 'active' : ''}`}
-                        aria-pressed={multiMetronomeOn}
-                        onClick={() => setMultiMetronomeOn((previousState) => !previousState)}
-                    >
-                        Multi Metronome
-                        <span>Shift + 8 (*)</span>
-                    </button>
-
-                </div>
+                {mode === 'freeplay' && <Metronome />}
 
                     {/* Instructions for how to play to the left of the instrument */}
                     <div className="instructions-box">

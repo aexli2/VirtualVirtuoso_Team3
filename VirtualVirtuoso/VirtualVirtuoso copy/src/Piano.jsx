@@ -1,5 +1,5 @@
-
 import './Piano.css';
+import Metronome from './Metronome';
 
 import { useState, useEffect } from 'react';
 
@@ -23,10 +23,6 @@ import D4 from './audio/Piano/Piano D4.mp3';
 
 
 
-// Metronomes for Freeplay Mode
-import multiMetronome from './audio/Metronome/MultiMetronome.mp3';
-import secMetronome from './audio/Metronome/OneSecMetronome.mp3';
-
 
 const soundMappingForPiano={
   C3: new Audio(C3),
@@ -48,18 +44,11 @@ const soundMappingForPiano={
 
 
 
-const metronomeMapping={
-  oneSecMetro: new Audio(secMetronome),
-  multiMetro: new Audio(multiMetronome)
-};
 
 
 
 
 function Piano({ mode, page, selectedInstrument, onBack, challengeReady }) {
-  //For  Metronome in Freeplay Mode
-  const [oneSecMetronomeOn, setOneSecMetronomeOn] = useState(false);
-  const [multiMetronomeOn, setMultiMetronomeOn] = useState(false);
   // Toggle between the regular piano and toggleable piano picture
   const [toggleablePianoOn, setToggleablePianoOn] = useState(false);
   
@@ -183,18 +172,7 @@ useEffect(() => {
         console.log('User pressed . for D4');
         break;
 
-      //Metronome controls
-      case '&': // Shift + 7 toggles the One Second Metronome
-        if (mode === 'freeplay' && event.shiftKey && !event.repeat) {
-          setOneSecMetronomeOn((previousState) => !previousState);
-        }
-        break;
 
-      case '*': // Shift + 8 toggles the Multi Metronome
-        if (mode === 'freeplay' && event.shiftKey && !event.repeat) {
-          setMultiMetronomeOn((previousState) => !previousState);
-        }
-        break;
       
       
       
@@ -308,71 +286,6 @@ useEffect(() => {
 }, [onBack, mode, challengeReady]);
 
 
-// One-Second Metronome Playback
-useEffect(() => {
-
-    const audio = metronomeMapping.oneSecMetro;
-
-    if (mode === 'freeplay' && oneSecMetronomeOn) {
-
-        audio.loop = true;
-        audio.currentTime = 0;
-
-        audio.play().catch((error) => {
-            console.log("One Second Metronome playback blocked:", error);
-        });
-
-    } else {
-
-        audio.pause();
-        audio.currentTime = 0;
-
-    }
-
-    return () => {
-        audio.pause();
-        audio.currentTime = 0;
-    };
-
-}, [mode, oneSecMetronomeOn]);
-
-
-// Multi Metronome Playback
-useEffect(() => {
-
-    const audio = metronomeMapping.multiMetro;
-
-    if (mode === 'freeplay' && multiMetronomeOn) {
-
-        audio.loop = true;
-        audio.currentTime = 0;
-
-        audio.play().catch((error) => {
-            console.log("Multi Metronome playback blocked:", error);
-        });
-
-    } else {
-
-        audio.pause();
-        audio.currentTime = 0;
-
-    }
-
-    return () => {
-        audio.pause();
-        audio.currentTime = 0;
-    };
-
-}, [mode, multiMetronomeOn]);
-
-
-  
-  
-  
-  
-  
-  
-  
     return(
 
  
@@ -402,29 +315,7 @@ useEffect(() => {
         ></div>
         </div>
        
-        <div className="metronome-controls">
-
-            <button
-              type="button"
-              className={`metronome-button ${oneSecMetronomeOn ? 'active' : ''}`}
-              aria-pressed={oneSecMetronomeOn}
-              onClick={() => setOneSecMetronomeOn((previousState) => !previousState)}
-            >
-              One-Second Metronome
-              <span>Shift + 7 (&amp;)</span>
-            </button>
-
-            <button
-              type="button"
-              className={`metronome-button ${multiMetronomeOn ? 'active' : ''}`}
-              aria-pressed={multiMetronomeOn}
-              onClick={() => setMultiMetronomeOn((previousState) => !previousState)}
-            >
-              Multi Metronome
-              <span>Shift + 8 (*)</span>
-          </button>
-
-        </div>
+        {mode === 'freeplay' && <Metronome />}
 
         {/*Needs to be the same appearance across all user devices and their screen sizes */}
         <div className="instructions-box">

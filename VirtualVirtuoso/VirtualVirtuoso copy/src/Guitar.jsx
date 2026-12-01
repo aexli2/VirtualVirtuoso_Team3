@@ -1,5 +1,5 @@
-
 import './Guitar.css';
+import Metronome from './Metronome';
 
 import { useState, useEffect } from 'react';
 
@@ -12,10 +12,6 @@ import E2 from './audio/Bass/Bass E2.mp3';
 
 
 
-//For Metronome for Freeplay Mode
-import multiMetronome from './audio/Metronome/MultiMetronome.mp3';
-import secMetronome from './audio/Metronome/OneSecMetronome.mp3';
-
 //For Challenge Mode
 
 
@@ -26,10 +22,6 @@ const soundMappingForGuitar={
   E2: new Audio(E2)
 }
 
-const metronomeMapping={
-  oneSecMetro: new Audio(secMetronome),
-  multiMetro: new Audio(multiMetronome)
-};
 
 
 
@@ -37,9 +29,6 @@ const metronomeMapping={
 
 
 function Guitar({ mode, page, selectedInstrument, onBack, challengeReady }) {
-    //For  Metronome in Freeplay Mode
-  const [oneSecMetronomeOn, setOneSecMetronomeOn] = useState(false);
-  const [multiMetronomeOn, setMultiMetronomeOn] = useState(false);  
   
   useEffect(() => {
     //In challenge mode, ignore keys until the "press any key" prompt is dismissed
@@ -112,17 +101,6 @@ function Guitar({ mode, page, selectedInstrument, onBack, challengeReady }) {
           console.log('User pressed X for E2');
           break;
 
-        case '&': // Shift + 7 toggles the One Second Metronome
-          if (mode === 'freeplay' && event.shiftKey && !event.repeat) {
-            setOneSecMetronomeOn((previousState) => !previousState);
-          }
-          break;
-
-        case '*': // Shift + 8 toggles the Multi Metronome
-          if (mode === 'freeplay' && event.shiftKey && !event.repeat) {
-            setMultiMetronomeOn((previousState) => !previousState);
-          }
-          break;
         
         default:
           break;
@@ -204,65 +182,6 @@ function Guitar({ mode, page, selectedInstrument, onBack, challengeReady }) {
   }, [onBack, mode, challengeReady]);
 
 
-// One-Second Metronome Playback
-  useEffect(() => {
-
-      const audio = metronomeMapping.oneSecMetro;
-
-      if (mode === 'freeplay' && oneSecMetronomeOn) {
-
-          audio.loop = true;
-          audio.currentTime = 0;
-
-          audio.play().catch((error) => {
-              console.log("One-Second Metronome playback blocked:", error);
-          });
-
-      } else {
-
-          audio.pause();
-          audio.currentTime = 0;
-
-      }
-
-      return () => {
-          audio.pause();
-          audio.currentTime = 0;
-      };
-
-  }, [mode, oneSecMetronomeOn]);
-
-  
-  // Multi Metronome Playback
-  useEffect(() => {
-  
-      const audio = metronomeMapping.multiMetro;
-  
-      if (mode === 'freeplay' && multiMetronomeOn) {
-  
-          audio.loop = true;
-          audio.currentTime = 0;
-  
-          audio.play().catch((error) => {
-              console.log("Multi Metronome playback blocked:", error);
-          });
-  
-      } else {
-  
-          audio.pause();
-          audio.currentTime = 0;
-  
-      }
-  
-      return () => {
-          audio.pause();
-          audio.currentTime = 0;
-      };
-  
-  }, [mode, multiMetronomeOn]);
-  
-  
-  
   return(
 
  
@@ -289,29 +208,7 @@ function Guitar({ mode, page, selectedInstrument, onBack, challengeReady }) {
             <div className="BassPicture"></div>
         </div>
         {/* Freeplay Metronome Controls */}
-        <div className="metronome-controls">
-
-            <button
-              type="button"
-              className={`metronome-button ${oneSecMetronomeOn ? 'active' : ''}`}
-              aria-pressed={oneSecMetronomeOn}
-              onClick={() => setOneSecMetronomeOn((previousState) => !previousState)}
-            >
-              One-Second Metronome
-              <span>Shift + 7 (&amp;)</span>
-            </button>
-
-            <button
-              type="button"
-              className={`metronome-button ${multiMetronomeOn ? 'active' : ''}`}
-              aria-pressed={multiMetronomeOn}
-              onClick={() => setMultiMetronomeOn((previousState) => !previousState)}
-            >
-              Multi Metronome
-              <span>Shift + 8 (*)</span>
-          </button>
-
-        </div>
+        {mode === 'freeplay' && <Metronome />}
 
           <div className="instructions-box">
             <p className="instructions-title">How to Play</p>

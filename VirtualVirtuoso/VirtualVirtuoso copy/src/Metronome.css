@@ -1,0 +1,53 @@
+.MetronomePanel {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 270px;
+    padding: 12px;
+    background: white;
+    color: black;
+    border: 2px solid black;
+    border-radius: 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+}
+
+.MetronomePanel button {
+    padding: 8px;
+    background: white;
+    color: black;
+    border: 2px solid black;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.MetronomePanel button.active {
+    background: #2878c7;
+    color: white;
+}
+
+.MetronomePanel label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.MetronomePanel input[type="number"] {
+    width: 70px;
+    font: inherit;
+}
+
+@media (max-width: 600px) {
+    .MetronomePanel {
+        top: 82px;
+        right: 10px;
+        width: 220px;
+        font-size: 12px;
+    }
+}
