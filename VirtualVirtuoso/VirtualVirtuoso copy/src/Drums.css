@@ -445,3 +445,17 @@ body:has(.drum-header) {
     font-weight: bold;
     cursor: pointer;
 }
+
+.CountOff {
+    position: fixed;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 6;
+    font-family: 'Courier New', monospace;
+    font-size: 120px;
+    font-weight: bold;
+    color: white;
+    text-shadow: 0 0 10px black;
+    pointer-events: none;
+}

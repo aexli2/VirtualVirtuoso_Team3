@@ -70,6 +70,25 @@ const TRACK_DURATION = 34;
 const FALL_DURATION = 2;
 const HIT_WINDOW = 0.15;
 const HIT_LINE_PERCENT = 90;
+const COUNT_IN = 4 * SECONDS_PER_BEAT;
+let clickContext = null;
+
+function playClick(accent) {
+    clickContext = clickContext || new AudioContext();
+    clickContext.resume();
+
+    const oscillator = clickContext.createOscillator();
+    const gain = clickContext.createGain();
+    const start = clickContext.currentTime;
+
+    oscillator.frequency.value = accent ? 1500 : 1000; // higher pitch on beat 1
+    gain.gain.setValueAtTime(0.3, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.05);
+
+    oscillator.connect(gain).connect(clickContext.destination);
+    oscillator.start(start);
+    oscillator.stop(start + 0.05);
+}
 
 // Generate the repeating Billie Jean drum pattern
 function createBillieJeanNotes(level) {
@@ -137,6 +156,21 @@ function Drums({
 
     const [isPaused, setIsPaused] = useState(false);
 
+    const [countNumber, setCountNumber] = useState(null);
+
+    const resumeCountRef = useRef(0); // seconds left in the count after unpausing
+
+    const lastBeatRef = useRef(-1);
+
+    function updateCount(elapsed) {
+        const beat = Math.min(3, Math.floor(elapsed / SECONDS_PER_BEAT));
+        if (beat !== lastBeatRef.current) {
+            lastBeatRef.current = beat;
+            setCountNumber(beat + 1);
+            playClick(beat === 0);
+        }
+    }
+
     const pausedRef = useRef(false);
 
     // Freeplay metronome toggle state
@@ -189,25 +223,28 @@ function Drums({
 
     }
 
-        function togglePause() {
+    function togglePause() {
         const backTrack = SoundMappingForDrumsChallenge.backTrack;
 
-        // Do nothing before the level starts or after it ends
         if (!challengeReady || backTrack.ended || songTimeRef.current >= TRACK_DURATION) return;
 
         pausedRef.current = !pausedRef.current;
         setIsPaused(pausedRef.current);
+        setCountNumber(null);
+        lastBeatRef.current = -1;
 
         if (pausedRef.current) {
             backTrack.pause();
         } else if (songTimeRef.current >= 0) {
-            backTrack.play().catch((error) => console.log("Resume blocked:", error));
+            resumeCountRef.current = COUNT_IN;     // mid-song: count, then resume
+        } else {
+            songTimeRef.current = -COUNT_IN;       // restart the opening count
         }
     }
 
     // Check whether the player pressed the correct key at the correct time
     function handleChallengeHit(lane) {
-        if (pausedRef.current) return;
+        if (pausedRef.current || resumeCountRef.current > 0) return;
 
         const currentTime = songTimeRef.current;
 
@@ -485,23 +522,42 @@ function Drums({
         setNotes(startingNotes);
 
         // Start with a two-second visual countdown
-        songTimeRef.current = -FALL_DURATION;
-        setSongTime(-FALL_DURATION);
+                songTimeRef.current = -COUNT_IN;
+        setSongTime(-COUNT_IN);
 
         let lastFrame = performance.now();
-        pausedRef.current = false;
-        setIsPaused(false);
         let trackStarted = false;
+        pausedRef.current = false;
+        resumeCountRef.current = 0;
+        lastBeatRef.current = -1;
+        setIsPaused(false);
+        setCountNumber(null);
         backTrack.volume = 0.1;
 
-        // Animate the falling notes
+        const startTrack = () => backTrack.play().catch((error) => {
+            console.log("Challenge music playback blocked:", error);
+        });
+
         function animateNotes() {
             const now = performance.now();
             const delta = (now - lastFrame) / 1000;
             lastFrame = now;
 
-            // While paused, keep looping without advancing
             if (pausedRef.current) {
+                animationRef.current = requestAnimationFrame(animateNotes);
+                return;
+            }
+
+            // Count-off after unpausing: notes stay frozen
+            if (resumeCountRef.current > 0) {
+                updateCount(COUNT_IN - resumeCountRef.current);
+                resumeCountRef.current -= delta;
+
+                if (resumeCountRef.current <= 0) {
+                    setCountNumber(null);
+                    startTrack();
+                }
+
                 animationRef.current = requestAnimationFrame(animateNotes);
                 return;
             }
@@ -509,17 +565,16 @@ function Drums({
             let currentTime;
 
             if (!trackStarted) {
-                // Negative time during the countdown
                 currentTime = Math.min(0, songTimeRef.current + delta);
 
-                if (currentTime >= 0) {
+                if (currentTime < 0) {
+                    updateCount(COUNT_IN + currentTime);
+                } else {
                     trackStarted = true;
-                    backTrack.play().catch((error) => {
-                        console.log("Challenge music playback blocked:", error);
-                    });
+                    setCountNumber(null);
+                    startTrack();
                 }
             } else {
-                // Follow the music's actual position
                 currentTime = backTrack.currentTime;
             }
 
@@ -672,6 +727,9 @@ function Drums({
                 </button>
             )}
 
+            {mode === 'challenge' && countNumber && (
+                <div className="CountOff">{countNumber}</div>
+            )}
 
             {/* FREEPLAY MODE */}
             {mode === 'freeplay' && (
