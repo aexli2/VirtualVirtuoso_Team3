@@ -402,3 +402,19 @@ body:has(.drum-header) {
     border-radius: 8px;
     cursor: pointer;
 }
+
+.PauseButton {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    z-index: 5;
+    padding: 10px 16px;
+    background: white;
+    color: black;
+    border: 2px solid black;
+    border-radius: 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
