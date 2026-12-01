@@ -130,6 +130,10 @@ function Drums({
 
     const [runId, setRunId] = useState(0);        // changing this restarts the song
 
+    const [isPaused, setIsPaused] = useState(false);
+
+    const pausedRef = useRef(false);
+
     // Freeplay metronome toggle state
     const [oneSecMetronomeOn, setOneSecMetronomeOn] = useState(false);
     const [multiMetronomeOn, setMultiMetronomeOn] = useState(false);
@@ -180,8 +184,25 @@ function Drums({
 
     }
 
+        function togglePause() {
+        const backTrack = SoundMappingForDrumsChallenge.backTrack;
+
+        // Do nothing before the level starts or after it ends
+        if (!challengeReady || backTrack.ended || songTimeRef.current >= TRACK_DURATION) return;
+
+        pausedRef.current = !pausedRef.current;
+        setIsPaused(pausedRef.current);
+
+        if (pausedRef.current) {
+            backTrack.pause();
+        } else if (songTimeRef.current >= 0) {
+            backTrack.play().catch((error) => console.log("Resume blocked:", error));
+        }
+    }
+
     // Check whether the player pressed the correct key at the correct time
     function handleChallengeHit(lane) {
+        if (pausedRef.current) return;
 
         const currentTime = songTimeRef.current;
 
@@ -385,6 +406,12 @@ function Drums({
                         setMultiMetronomeOn((previousState) => !previousState);
                     }
                     break;
+            
+                case 'escape':
+                    if (mode === 'challenge' && !event.repeat) {
+                        togglePause();
+                    }
+                    break;
 
                 default:
                     break;
@@ -441,18 +468,29 @@ function Drums({
         songTimeRef.current = -FALL_DURATION;
         setSongTime(-FALL_DURATION);
 
-        const countdownEnd = performance.now() + FALL_DURATION * 1000;
+        let lastFrame = performance.now();
+        pausedRef.current = false;
+        setIsPaused(false);
         let trackStarted = false;
         backTrack.volume = 0.1;
 
         // Animate the falling notes
         function animateNotes() {
+            const now = performance.now();
+            const delta = (now - lastFrame) / 1000;
+            lastFrame = now;
+
+            // While paused, keep looping without advancing
+            if (pausedRef.current) {
+                animationRef.current = requestAnimationFrame(animateNotes);
+                return;
+            }
 
             let currentTime;
 
             if (!trackStarted) {
                 // Negative time during the countdown
-                currentTime = Math.min(0, (performance.now() - countdownEnd) / 1000);
+                currentTime = Math.min(0, songTimeRef.current + delta);
 
                 if (currentTime >= 0) {
                     trackStarted = true;
@@ -579,6 +617,19 @@ function Drums({
                     </div>
                 </button>
             </header>
+
+            {mode === 'challenge' && challengeReady && !results && (
+                <button
+                    type="button"
+                    className="PauseButton"
+                    onClick={(event) => {
+                        event.currentTarget.blur(); // so Space doesn't press it again
+                        togglePause();
+                    }}
+                >
+                    {isPaused ? '▶ Resume' : '⏸ Pause'}
+                </button>
+            )}
 
 
             {/* FREEPLAY MODE */}
