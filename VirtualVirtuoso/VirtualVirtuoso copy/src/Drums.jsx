@@ -61,10 +61,10 @@ const SoundMappingForDrumsChallenge={
 
 //Stuff for Billie Jean Challenge Mode
 // Challenge Mode timing settings
-const BPM = 117;
+const BPM = 114.64;
 const SECONDS_PER_BEAT = 60 / BPM;
 const SECONDS_PER_EIGHTH = SECONDS_PER_BEAT / 2;
-const FIRST_BEAT_OFFSET = 0;   // seconds into the MP3 where the first beat lands
+const FIRST_BEAT_OFFSET = 0.01;
 
 const TRACK_DURATION = 34;
 const FALL_DURATION = 2;
